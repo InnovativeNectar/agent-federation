@@ -23,6 +23,8 @@ Local-first, resource-efficient multi-agent federation bus and orchestration run
 - Epistemic Boundary Handoff: Never forward raw conversational transcripts between agents. Pass distilled 4-part task frames: Target Goal, Environment Matrix, Pointers (file URIs), and Boundaries.
 - Pass-by-Reference: Keep message payloads under 4KB. Large datasets, diffs, and artifacts must be staged to disk and passed via `artifactRefs`.
 - Transport: Prefer Unix Domain Sockets (`.federation/bus.sock`) or SQLite WAL queues over local TCP to avoid Android port conflicts.
+- Continuous Git Push & Sync: Always commit and push changes to `origin main` frequently. Never leave finished milestones unpushed.
+- Versioning & Changelogs: Follow SemVer. Update `package.json` versions and document changes in `CHANGELOG.md`. Mirror specs to `/storage/emulated/0/Download/ai-share`.
 - Never use busy-wait polling loops; use event-driven listeners or file triggers.
 
 ## Verification (mandatory)
