@@ -1,0 +1,13 @@
+[Unit]
+Description=Agent federation relay (127.0.0.1:7390, reach via SSH tunnel)
+After=network-online.target
+
+[Service]
+ExecStart=/usr/bin/env node %h/agent-federation/dist/cli.js relay --port 7390 --data %h/.federation/relay
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target
