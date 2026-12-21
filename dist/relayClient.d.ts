@@ -48,5 +48,11 @@ export declare class RelayClient {
         agents: number;
     }>;
 }
-/** Build a client from FED_URL, FED_TOKEN, FED_AGENT, FED_ROLE. */
-export declare function relayClientFromEnv(env?: NodeJS.ProcessEnv): RelayClient;
+/** Read `export KEY=value` lines from a fed.env file (missing file = {}). */
+export declare function readFedEnvFile(file: string): Record<string, string>;
+/**
+ * Build a client from FED_URL, FED_TOKEN, FED_AGENT, FED_ROLE. Any value not
+ * set (or set to an empty string, e.g. an unresolved {env:FED_TOKEN} in an MCP
+ * host config) falls back to FED_ENV_FILE or ~/.config/fed.env.
+ */
+export declare function relayClientFromEnv(processEnv?: NodeJS.ProcessEnv): RelayClient;

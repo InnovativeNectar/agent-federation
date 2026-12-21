@@ -1,4 +1,7 @@
 import crypto from "node:crypto";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 import {
   federationEnvelopeSchema,
   type AgentIdentity,
@@ -95,12 +98,31 @@ export class RelayClient {
   }
 }
 
-/** Build a client from FED_URL, FED_TOKEN, FED_AGENT, FED_ROLE. */
-export function relayClientFromEnv(env: NodeJS.ProcessEnv = process.env): RelayClient {
+/** Read `export KEY=value` lines from a fed.env file (missing file = {}). */
+export function readFedEnvFile(file: string): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (!fs.existsSync(file)) return out;
+  for (const line of fs.readFileSync(file, "utf8").split("\n")) {
+    const m = /^\s*(?:export\s+)?(FED_[A-Z_]+)=["']?([^"'\s]*)["']?\s*$/.exec(line);
+    if (m) out[m[1]!] = m[2]!;
+  }
+  return out;
+}
+
+/**
+ * Build a client from FED_URL, FED_TOKEN, FED_AGENT, FED_ROLE. Any value not
+ * set (or set to an empty string, e.g. an unresolved {env:FED_TOKEN} in an MCP
+ * host config) falls back to FED_ENV_FILE or ~/.config/fed.env.
+ */
+export function relayClientFromEnv(processEnv: NodeJS.ProcessEnv = process.env): RelayClient {
+  const file = processEnv.FED_ENV_FILE || path.join(os.homedir(), ".config", "fed.env");
+  const fromFile = readFedEnvFile(file);
+  const env: Record<string, string | undefined> = { ...fromFile };
+  for (const [k, v] of Object.entries(processEnv)) if (k.startsWith("FED_") && v) env[k] = v;
   const url = env.FED_URL ?? "http://127.0.0.1:7390";
   const token = env.FED_TOKEN;
   const agentId = env.FED_AGENT;
-  if (!token || !agentId) throw new Error("set FED_TOKEN and FED_AGENT (and FED_URL if not http://127.0.0.1:7390)");
+  if (!token || !agentId) throw new Error(`set FED_TOKEN and FED_AGENT, or put them in ${file}`);
   return new RelayClient({
     url,
     token,

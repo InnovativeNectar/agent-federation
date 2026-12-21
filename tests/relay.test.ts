@@ -105,3 +105,15 @@ describe("FederationRelay", () => {
     ).rejects.toThrow(/413|fetch failed|other side closed/);
   });
 });
+
+describe("relayClientFromEnv", () => {
+  it("falls back to a fed.env file when FED_TOKEN is empty", async () => {
+    const { relayClientFromEnv, readFedEnvFile } = await import("../src/relayClient.js");
+    const f = path.join(dataDir, "..", `fed-${Date.now()}.env`);
+    fs.writeFileSync(f, "export FED_URL=http://127.0.0.1:1\nexport FED_AGENT=opencode\nexport FED_TOKEN=fed_abc\n");
+    expect(readFedEnvFile(f).FED_TOKEN).toBe("fed_abc");
+    expect(() => relayClientFromEnv({ FED_ENV_FILE: f, FED_TOKEN: "" })).not.toThrow();
+    expect(() => relayClientFromEnv({ FED_ENV_FILE: f + ".missing" })).toThrow(/FED_TOKEN/);
+    fs.rmSync(f);
+  });
+});
