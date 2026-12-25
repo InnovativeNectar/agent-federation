@@ -1,0 +1,13 @@
+[Unit]
+Description=Federation wake: hand relay messages for 'atlas' to OpenClaw
+After=fed-relay.service openclaw-gateway.service
+Wants=fed-relay.service
+
+[Service]
+Environment=FED_URL=http://127.0.0.1:7390 FED_AGENT=atlas FED_ROLE=assistant
+ExecStart=/bin/sh -c 'FED_TOKEN=$(cat %h/.federation/relay/.tok-atlas) exec node %h/agent-federation/dist/cli.js wake --exec "bash %h/agent-federation/deploy/handlers/openclaw.sh" --timeout 600'
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

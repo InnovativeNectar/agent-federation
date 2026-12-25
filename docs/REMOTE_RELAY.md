@@ -53,3 +53,10 @@ fed inbox --wait 25 --ack
 - Replies keep the `correlationId` and set `causationId` to the message they answer (`RelayClient.reply`).
 - Payloads carry pointers (issue or PR numbers, paths) rather than file contents. Never put secrets in a payload.
 - GitHub stays the record of work. The relay is the doorbell and the conversation.
+
+## Auto-wake (`fed wake`, v0.3.0)
+
+Relay messages used to sit unread until someone prompted the agent. `fed wake` long-polls an agent's inbox and runs a handler command for every message: the rendered message goes in on stdin, and for REQUEST / QUERY / PROPOSE the handler's stdout goes back to the sender as an INFORM (`<intent>.result`, same correlationId). INFORM, FAILURE and the rest wake the agent but are never answered automatically, and `payload._hops` caps chains at `--max-hops` (default 4), so two woken agents can't loop.
+
+- **Atlas (VM):** `deploy/fed-wake-atlas.service` (systemd user unit) runs `deploy/handlers/openclaw.sh`, which gives each message to OpenClaw in its own `federation` session, separate from Telegram.
+- **OpenCode (phone):** `bash deploy/phone-wake.sh ~/imprexa` starts the watcher in the background (no systemd on Termux/PRoot); each message becomes one `opencode run` turn in that repo. Add the same line to `~/.bashrc` after the tunnel line to start it with the shell. Log: `~/.federation/wake.log`.

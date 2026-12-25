@@ -5,6 +5,7 @@ import path from "node:path";
 import { FederationRelay, addToken } from "./relay.js";
 import { relayClientFromEnv } from "./relayClient.js";
 import { performativeSchema } from "./types.js";
+import { wake } from "./wake.js";
 const USAGE = `fed - agent federation relay CLI
 
   fed relay [--port 7390] [--host 127.0.0.1] [--data ~/.federation/relay]
@@ -14,6 +15,9 @@ const USAGE = `fed - agent federation relay CLI
            [--payload '<json>' | --payload-file f | (stdin)] [--correlation id] [--causation id]
   fed inbox [--wait 25] [--after N] [--ack]
   fed ack <seq>
+  fed wake --exec '<handler cmd>' [--timeout 600] [--max-hops 4] [--once]
+           long-poll the inbox and run the handler for each message (message on stdin,
+           reply on stdout); REQUEST/QUERY/PROPOSE get the output sent back as INFORM
 
 Env: FED_URL (default http://127.0.0.1:7390), FED_TOKEN, FED_AGENT, FED_ROLE`;
 function flag(args, name) {
@@ -100,6 +104,21 @@ async function main() {
         }
         case "ack": {
             console.log(JSON.stringify(await relayClientFromEnv().ack(Number(args[0]))));
+            return;
+        }
+        case "wake": {
+            const handler = flag(args, "exec");
+            if (!handler)
+                throw new Error("wake needs --exec '<handler command>'");
+            const client = relayClientFromEnv();
+            await wake({
+                client,
+                self: process.env.FED_AGENT,
+                handler,
+                timeoutSeconds: Number(flag(args, "timeout") ?? 600),
+                maxHops: Number(flag(args, "max-hops") ?? 4),
+                once: has(args, "once"),
+            });
             return;
         }
         default:
